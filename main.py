@@ -84,7 +84,7 @@ def play():
         if board.is_game_over():
             printGame(board)
             return
-        board.push(GreedFish.getMove(board,5,3))
+        board.push(GreedFish.getMove(board,5))
         BoardGUI.setPosition(board,playerSide)
         if board.is_game_over():
             printGame(board)
@@ -100,7 +100,7 @@ def play():
 #         printGame(board)
 #         return
 #     else:
-#         board.push(GreedFish.getMove(board,5,1))
+#         board.push(GreedFish.getMove(board,2))
 #         BoardGUI.setPosition(board,"w")
 #     BoardGUI.root.after(round(50),play)
 
