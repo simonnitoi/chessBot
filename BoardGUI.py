@@ -96,7 +96,7 @@ def setPosition(board,side):
         tk_img = ImageTk.PhotoImage(img)
 
         images.append(tk_img) # this is just so that the images aren't erased from cache
-        canvas.create_image(x, y, image=tk_img, anchor=tk.NW, tags="piece")
+        canvas.create_image(x-0.025*squareDim, y, image=tk_img, anchor=tk.NW, tags="piece") # "-0.025*squareDim" for aesthetics because the images I used are slightly off-center
 
 def findSquare(x,y,side):
     row = 0

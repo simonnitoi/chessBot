@@ -1,6 +1,9 @@
 import chess
+import chess.polyglot
 import random
 import time
+
+tTable = {}
 
 pieceValues = {
     chess.PAWN: 1,
@@ -76,7 +79,7 @@ def quietSearch(board,qDepth,startTime,timeLimit,alpha=-9999,beta=9999):
             eval = quietSearch(board, qDepth-1,startTime,timeLimit, alpha,beta)
             board.pop()
 
-            if eval == "aborted" or eval == -9999:
+            if eval == "aborted":
                 return eval
 
             minEval = min(minEval,eval)
@@ -94,41 +97,86 @@ def minimax(board,depth,qDepth,alpha,beta,startTime,timeLimit):
 
     if depth == 0:
         return quietSearch(board,qDepth,startTime,timeLimit,alpha,beta)
+
+    ogAlpha = alpha
+    ogBeta = beta
+    hash = chess.polyglot.zobrist_hash(board)
+    moves = list(board.legal_moves)
+    moves.sort(key=lambda move: board.is_capture(move), reverse=True)
+
+    if hash in tTable:
+        tDepth = tTable[hash]["depth"]
+        tEval = tTable[hash]["eval"]
+        tFlag = tTable[hash]["flag"]
+        bestMove = tTable[hash]["bestMove"]
+
+        if (tDepth >= depth) and ((tFlag=="TRUE") or (tFlag=="LOWER" and beta <= tEval) or (tFlag=="UPPER" and alpha >= tEval)):
+            return tEval
+        
+        if bestMove in moves:
+            moves.pop(moves.index(bestMove))
+            moves.insert(0,bestMove)
+
+    bestMove = moves[0]
     
     if board.turn == chess.WHITE:
+
         maxEval = -9999
-        moves = list(board.legal_moves)
-        moves.sort(key=lambda move: board.is_capture(move), reverse=True)
         for move in moves:
             board.push(move)
             eval = minimax(board, depth-1, qDepth, alpha,beta,startTime,timeLimit)
             board.pop()
 
-            if eval == "aborted" or eval == 9999:
+            if eval == "aborted":
                 return eval
 
-            maxEval = max(maxEval,eval)
+            if eval > maxEval:
+                bestMove = move
+                maxEval = eval
+            
             alpha = max(alpha,eval)
             if beta <= alpha:
                 break
+
+        if hash not in tTable or depth >= tTable[hash]["depth"]:
+            if maxEval <= ogAlpha:
+                flag = "UPPER"
+            elif maxEval >= ogBeta:
+                flag = "LOWER"
+            else:
+                flag = "TRUE"
+            tTable[hash] = {"depth":depth, "eval":maxEval, "flag":flag, "bestMove":bestMove}
+
         return maxEval
     
     if board.turn == chess.BLACK:
+
         minEval = 9999
-        moves = list(board.legal_moves)
-        moves.sort(key=lambda move: board.is_capture(move), reverse=True)
         for move in moves:
             board.push(move)
             eval = minimax(board, depth-1, qDepth, alpha,beta,startTime,timeLimit)
             board.pop()
 
-            if eval == "aborted" or eval == -9999:
+            if eval == "aborted":
                 return eval
 
-            minEval = min(minEval,eval)
+            if eval < minEval:
+                bestMove = move
+                minEval = eval
+            
             beta = min(beta,eval)
             if beta <= alpha:
                 break
+
+        if hash not in tTable or depth >= tTable[hash]["depth"]:
+            if minEval <= ogAlpha:
+                flag = "UPPER"
+            elif minEval >= ogBeta:
+                flag = "LOWER"
+            else:
+                flag = "TRUE"
+            tTable[hash] = {"depth":depth, "eval":minEval, "flag":flag, "bestMove":bestMove}
+        
         return minEval
 
 def getMove(board,timeLimit):
